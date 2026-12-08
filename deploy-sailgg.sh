@@ -97,6 +97,10 @@ bun install --frozen-lockfile 2>/dev/null || bun install
 
 log "Building with $BUILD_NODE (NITRO_PRESET=node-server, timeout ${BUILD_TIMEOUT_SEC}s)..."
 rm -rf .output
+if ! systemctl --user is-system-running >/dev/null 2>&1; then
+  log "ERROR: user systemd bus unavailable (run: sudo loginctl enable-linger $USER)"
+  exit 11
+fi
 systemctl --user stop sailgg-build.scope 2>/dev/null || true
 if ! systemd-run --user --scope --unit=sailgg-build \
   -p "MemoryMax=${BUILD_MEM_MAX}" \
