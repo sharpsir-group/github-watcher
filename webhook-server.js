@@ -44,6 +44,8 @@ const EXIT_OK = 0;
 const EXIT_BUILD = 10;
 const EXIT_TRANSIENT = 20;
 const EXIT_FATAL = 30;
+/** deploy-sailgg.sh flock — another build already holds sailgg-deploy.lock */
+const EXIT_LOCK = 75;
 
 // Load all secrets and credentials from .env file
 function loadEnv() {
@@ -147,14 +149,49 @@ function getDeployTimeoutMs(config, repoKey) {
     return DEFAULT_DEPLOY_TIMEOUT_MS;
 }
 
+/** Resolve deploy symlink (e.g. sailgg live → release dir). */
+function resolveDeployRoot(deployPath) {
+    if (!deployPath) return null;
+    try {
+        let p = deployPath;
+        if (fs.lstatSync(p).isSymbolicLink()) {
+            const link = fs.readlinkSync(p);
+            p = path.isAbsolute(link) ? link : path.resolve(path.dirname(deployPath), link);
+        }
+        return p;
+    } catch {
+        return deployPath;
+    }
+}
+
 /**
- * Parse deploy stamp from index.html:
- *   <!-- deploy: 2026-08-17T15:21:10Z 13ffecd -->
+ * Parse deployed SHA from DEPLOY_STAMP (SSR) or index.html comment (static SPA).
  */
 function readDeployedSha(deployPath) {
     if (!deployPath) return null;
-    const indexPath = path.join(deployPath, 'index.html');
-    if (!fs.existsSync(indexPath)) return null;
+    const root = resolveDeployRoot(deployPath);
+    const stampPath = path.join(root, 'DEPLOY_STAMP');
+    if (fs.existsSync(stampPath)) {
+        try {
+            const text = fs.readFileSync(stampPath, 'utf8').trim();
+            const m = text.match(/^deploy=(\S+)/);
+            if (m) return m[1];
+        } catch {
+            /* fall through */
+        }
+    }
+    const indexPath = path.join(root, 'index.html');
+    if (!fs.existsSync(indexPath)) {
+        const altIndex = path.join(root, 'public', 'index.html');
+        if (!fs.existsSync(altIndex)) return null;
+        try {
+            const html = fs.readFileSync(altIndex, 'utf8');
+            const m = html.match(/<!--\s*deploy:\s+\S+\s+(\S+)\s*-->/);
+            return m ? m[1] : null;
+        } catch {
+            return null;
+        }
+    }
     try {
         const html = fs.readFileSync(indexPath, 'utf8');
         const m = html.match(/<!--\s*deploy:\s+\S+\s+(\S+)\s*-->/);
@@ -164,45 +201,113 @@ function readDeployedSha(deployPath) {
     }
 }
 
+/** Env for non-interactive git (gh credential helper lives in /usr/local/bin). */
+function gitExecEnv() {
+    const home = process.env.HOME || '/home/digitalpeers';
+    return {
+        ...process.env,
+        PATH: [
+            '/home/digitalpeers/.bun/bin',
+            '/opt/node22/bin',
+            '/opt/bitnami/node/bin',
+            '/usr/local/bin',
+            '/usr/bin',
+            '/bin',
+        ].join(':'),
+        HOME: home,
+        GIT_TERMINAL_PROMPT: '0',
+    };
+}
+
+function isTransientLsRemoteError(msg) {
+    return /ETIMEDOUT|timed out|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENETUNREACH|ENOTFOUND|Empty reply from server|Connection timed out|TLS handshake timeout|callback returned|503|502|504|terminated|SIGTERM/i.test(
+        msg || ''
+    );
+}
+
+/** Last-known tip from last fetch (no network). */
+async function readCachedOriginSha(localPath, branch) {
+    for (const ref of [`refs/remotes/origin/${branch}`, `origin/${branch}`]) {
+        try {
+            const { stdout } = await execFileAsync(
+                'git',
+                ['-C', localPath, 'rev-parse', ref],
+                { timeout: 10000, env: gitExecEnv() }
+            );
+            const sha = stdout.trim();
+            if (/^[0-9a-f]{40}$/.test(sha)) return sha;
+        } catch {
+            // try next ref
+        }
+    }
+    return null;
+}
+
 /**
- * Resolve remote tip via git ls-remote (30s timeout), with a short cache.
+ * Resolve remote tip via git ls-remote (45s timeout), with a short cache.
  */
 async function readRemoteSha(localPath, branch, { bypassCache = false } = {}) {
     if (!localPath || !branch) return null;
     const cacheKey = `${localPath}::${branch}`;
     if (!bypassCache) {
         const hit = remoteShaCache.get(cacheKey);
-        if (hit && Date.now() - hit.at < REMOTE_SHA_CACHE_MS) {
+        if (hit && hit.sha && Date.now() - hit.at < REMOTE_SHA_CACHE_MS) {
             return hit.sha;
         }
     }
-    try {
-        const { stdout } = await execFileAsync(
-            'git',
-            ['-C', localPath, 'ls-remote', 'origin', branch],
-            {
-                timeout: 30000,
-                env: {
-                    ...process.env,
-                    PATH: '/home/digitalpeers/.bun/bin:/opt/bitnami/node/bin:/usr/local/bin:/usr/bin:/bin',
-                    HOME: process.env.HOME || '/home/digitalpeers',
-                    GIT_TERMINAL_PROMPT: '0'
-                }
+
+    const env = gitExecEnv();
+    let lastErrMsg = '';
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+        if (attempt > 0) {
+            await new Promise((r) => setTimeout(r, 2000));
+        }
+        try {
+            const { stdout, stderr } = await execFileAsync(
+                'git',
+                ['-C', localPath, 'ls-remote', 'origin', branch],
+                { timeout: 45000, maxBuffer: 1024 * 1024, env }
+            );
+
+            const fatal = stderr && stderr.trim();
+            if (fatal && /fatal:/i.test(fatal)) {
+                throw new Error(fatal);
             }
-        );
-        const first = (stdout || '').trim().split(/\s+/)[0] || null;
-        remoteShaCache.set(cacheKey, { sha: first, at: Date.now() });
-        return first;
-    } catch (err) {
-        const msg = err?.stderr || err?.message || String(err);
-        console.error(
-            `[${new Date().toISOString()}] ls-remote failed for ${localPath} (${branch}): ${msg}`
-                .replace(/\n/g, ' ')
-                .slice(0, 300)
-        );
-        remoteShaCache.set(cacheKey, { sha: null, at: Date.now() });
-        return null;
+
+            const first = (stdout || '').trim().split(/\s+/)[0] || null;
+            if (first && /^[0-9a-f]{40}$/.test(first)) {
+                remoteShaCache.set(cacheKey, { sha: first, at: Date.now() });
+                return first;
+            }
+            return null;
+        } catch (err) {
+            const detail = [err.stderr, err.stdout, err.message].filter(Boolean).join(' ').trim();
+            lastErrMsg = (detail || String(err.message || err)).replace(/\n/g, ' ').slice(0, 400);
+            if (attempt < 1 && isTransientLsRemoteError(lastErrMsg)) {
+                console.warn(
+                    `[${new Date().toISOString()}] ls-remote transient for ${localPath} (${branch}), retrying: ${lastErrMsg}`
+                );
+                continue;
+            }
+            break;
+        }
     }
+
+    const cached = await readCachedOriginSha(localPath, branch);
+    if (cached) {
+        console.warn(
+            `[${new Date().toISOString()}] ls-remote failed for ${localPath} (${branch}), ` +
+                `using last-fetched origin/${branch}=${cached.slice(0, 8)}: ${lastErrMsg}`
+        );
+        remoteShaCache.set(cacheKey, { sha: cached, at: Date.now() });
+        return cached;
+    }
+
+    console.error(
+        `[${new Date().toISOString()}] ls-remote failed for ${localPath} (${branch}): ${lastErrMsg || 'unknown error'}`
+    );
+    return null;
 }
 
 /**
@@ -237,7 +342,7 @@ function shouldSkipForBackoff(repoKey) {
 }
 
 function classifyExit(code) {
-    if (code === EXIT_TRANSIENT) return 'transient';
+    if (code === EXIT_TRANSIENT || code === EXIT_LOCK) return 'transient';
     if (code === EXIT_FATAL) return 'fatal';
     if (code === EXIT_BUILD) return 'build';
     // Unknown non-zero (e.g. killed by watchdog as 124-ish) → treat as transient
@@ -598,9 +703,15 @@ function pump() {
                 console.log(`[${new Date().toISOString()}] Deployment successful for ${repoKey}`);
             } else {
                 noteDeployFailure(repoKey, code);
-                console.error(
-                    `[${new Date().toISOString()}] Deployment failed for ${repoKey} (code=${code})`
-                );
+                if (code === EXIT_LOCK) {
+                    console.warn(
+                        `[${new Date().toISOString()}] Deploy skipped for ${repoKey} (code=75, deploy lock held)`
+                    );
+                } else {
+                    console.error(
+                        `[${new Date().toISOString()}] Deployment failed for ${repoKey} (code=${code})`
+                    );
+                }
             }
 
             // Re-enqueue if a push arrived while we were running, unless the
@@ -661,10 +772,13 @@ function runDeploy(repoKey, callback) {
 
     const dotenv = loadEnv();
     const config = loadConfig();
+    const entry = config.repos?.[repoKey];
+    const scriptRel = entry?.deployScript || path.basename(DEPLOY_SCRIPT);
+    const deployScriptPath = path.join(SCRIPT_DIR, scriptRel);
     const timeoutMs = getDeployTimeoutMs(config, repoKey);
     const startedAt = Date.now();
 
-    const deploy = spawn(DEPLOY_SCRIPT, [repoKey], {
+    const deploy = spawn(deployScriptPath, [repoKey], {
         cwd: SCRIPT_DIR,
         stdio: ['ignore', 'pipe', 'pipe'],
         detached: true, // own process group for watchdog kill
@@ -678,7 +792,7 @@ function runDeploy(repoKey, callback) {
                 '/bin',
             ].join(':'),
             HOME: process.env.HOME || '/home/digitalpeers',
-            RELEASES_ROOT: process.env.RELEASES_ROOT || '/var/www/releases/sailgg',
+            RELEASES_ROOT: process.env.RELEASES_ROOT || '/var/www/releases/sailgg.com',
             ...dotenv
         }
     });
