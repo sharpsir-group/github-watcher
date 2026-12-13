@@ -1,0 +1,596 @@
+{
+  "maxConcurrentDeploys": 1,
+  "reconcileIntervalMs": 300000,
+  "repos": {
+    "gca-ltd/matrix-itsm": {
+      "name": "ITSM",
+      "localPath": "/home/bitnami/matrix-itsm",
+      "deployPath": "/opt/bitnami/apache/htdocs/itsm",
+      "branch": "main",
+      "preBuild": [
+        {
+          "file": "vite.config.ts",
+          "find": "\\n\\s*base:\\s*['\"][^'\"]*['\"],?",
+          "replace": "",
+          "regex": true
+        },
+        {
+          "file": "vite.config.ts",
+          "find": "export default defineConfig(({ mode }) => ({",
+          "replace": "export default defineConfig(({ mode }) => ({\n  base: \"/itsm/\","
+        },
+        {
+          "file": "src/App.tsx",
+          "find": "<BrowserRouter(\\s+basename=\"[^\"]*\")?>",
+          "replace": "<BrowserRouter basename=\"/itsm\">",
+          "regex": true
+        },
+        {
+          "file": "src/lib/matrix-sso.ts",
+          "find": "const BASE_PATH = '[^']*'",
+          "replace": "const BASE_PATH = '/itsm'",
+          "regex": true
+        }
+      ],
+      "buildCmd": "NODE_OPTIONS='--dns-result-order=ipv4first' npm install --include=dev --prefer-online --no-audit --no-fund && npm run build",
+      "distFolder": "dist",
+      "postDeploy": [
+        "bash /home/bitnami/matrix-itsm/scripts/deploy-mcp-server.sh || true"
+      ],
+      "cloudfront": {},
+      "secret": "WEBHOOK_SECRET_ITSM"
+    },
+    "sharpsir-group/smfinance-844e2701": {
+      "name": "Financial Management",
+      "localPath": "/home/bitnami/matrix-fm",
+      "deployPath": "/opt/bitnami/apache/htdocs/fm",
+      "branch": "main",
+      "preBuild": [
+        {
+          "file": "vite.config.ts",
+          "find": "\\n\\s*base:\\s*['\"][^'\"]*['\"],?",
+          "replace": "",
+          "regex": true
+        },
+        {
+          "file": "vite.config.ts",
+          "find": "export default defineConfig(({ mode }) => ({",
+          "replace": "export default defineConfig(({ mode }) => ({\n  base: \"/fm/\","
+        },
+        {
+          "file": "src/App.tsx",
+          "find": "<BrowserRouter(\\s+basename=\"[^\"]*\")?>",
+          "replace": "<BrowserRouter basename=\"/fm\">",
+          "regex": true
+        },
+        {
+          "file": "src/lib/matrix-sso.ts",
+          "find": "const BASE_PATH = '[^']*'",
+          "replace": "const BASE_PATH = '/fm'",
+          "regex": true
+        }
+      ],
+      "buildCmd": "NODE_OPTIONS='--dns-result-order=ipv4first' npm install --include=dev --prefer-online --no-audit --no-fund && npm run build",
+      "distFolder": "dist",
+      "postDeploy": [],
+      "cloudfront": {},
+      "secret": "WEBHOOK_SECRET_FM"
+    },
+    "sharpsir-group/matrix-hrms": {
+      "name": "HRMS",
+      "localPath": "/home/bitnami/matrix-hrms",
+      "deployPath": "/opt/bitnami/apache/htdocs/hrms",
+      "branch": "main",
+      "preBuild": [
+        {
+          "file": "vite.config.ts",
+          "find": "\\n\\s*base:\\s*['\"][^'\"]*['\"],?",
+          "replace": "",
+          "regex": true
+        },
+        {
+          "file": "vite.config.ts",
+          "find": "export default defineConfig(({ mode }) => ({",
+          "replace": "export default defineConfig(({ mode }) => ({\n  base: \"/hrms/\","
+        },
+        {
+          "file": "src/App.tsx",
+          "find": "<BrowserRouter(\\s+basename=\"[^\"]*\")?>",
+          "replace": "<BrowserRouter basename=\"/hrms\">",
+          "regex": true
+        },
+        {
+          "file": "src/lib/matrix-sso.ts",
+          "find": "const BASE_PATH = '[^']*'",
+          "replace": "const BASE_PATH = '/hrms'",
+          "regex": true
+        }
+      ],
+      "buildCmd": "NODE_OPTIONS='--dns-result-order=ipv4first' npm install --include=dev --prefer-online --no-audit --no-fund && npm run build",
+      "distFolder": "dist",
+      "postDeploy": [],
+      "cloudfront": {},
+      "secret": "WEBHOOK_SECRET_HRMS"
+    },
+    "sharpsir-group/matrix-pipeline-2-0": {
+      "name": "Pipeline",
+      "localPath": "/home/bitnami/matrix-pipeline-2-0",
+      "deployPath": "/opt/bitnami/apache/htdocs/pipeline",
+      "branch": "main",
+      "preBuild": [
+        {
+          "file": "vite.config.ts",
+          "find": "\\n\\s*base:\\s*['\"][^'\"]*['\"],?",
+          "replace": "",
+          "regex": true
+        },
+        {
+          "file": "vite.config.ts",
+          "find": "export default defineConfig(({ mode }) => ({",
+          "replace": "export default defineConfig(({ mode }) => ({\n  base: \"/pipeline/\","
+        },
+        {
+          "file": "src/App.tsx",
+          "find": "<BrowserRouter(\\s+basename=\"[^\"]*\")?>",
+          "replace": "<BrowserRouter basename=\"/pipeline\">",
+          "regex": true
+        }
+      ],
+      "buildCmd": "NODE_OPTIONS='--dns-result-order=ipv4first' npm install --include=dev --prefer-online --no-audit --no-fund && npm run build",
+      "distFolder": "dist",
+      "postDeploy": [],
+      "cloudfront": {},
+      "secret": "WEBHOOK_SECRET_PIPELINE"
+    },
+    "sharpsir-group/matrix-analytics": {
+      "name": "Analytics",
+      "localPath": "/home/bitnami/matrix-analytics",
+      "deployPath": "/opt/bitnami/apache/htdocs/analytics",
+      "branch": "main",
+      "preBuild": [
+        {
+          "file": "vite.config.ts",
+          "find": "\\n\\s*base:\\s*['\"][^'\"]*['\"],?",
+          "replace": "",
+          "regex": true
+        },
+        {
+          "file": "vite.config.ts",
+          "find": "export default defineConfig(({ mode }) => ({",
+          "replace": "export default defineConfig(({ mode }) => ({\n  base: \"/analytics/\","
+        },
+        {
+          "file": "src/App.tsx",
+          "find": "<BrowserRouter(\\s+basename=\"[^\"]*\")?>",
+          "replace": "<BrowserRouter basename=\"/analytics\">",
+          "regex": true
+        },
+        {
+          "file": "src/lib/matrix-sso.ts",
+          "find": "const BASE_PATH = '[^']*'",
+          "replace": "const BASE_PATH = '/analytics'",
+          "regex": true
+        }
+      ],
+      "buildCmd": "NODE_OPTIONS='--dns-result-order=ipv4first' npm install --include=dev --prefer-online --no-audit --no-fund && npm run build",
+      "distFolder": "dist",
+      "postDeploy": [],
+      "cloudfront": {},
+      "secret": "WEBHOOK_SECRET_ANALYTICS"
+    },
+    "gca-ltd/matrix-mls": {
+      "name": "Matrix MLS staging main",
+      "localPath": "/home/bitnami/matrix-mls-staging-main",
+      "deployPath": "/opt/bitnami/apache/htdocs/mls-staging-main",
+      "branch": "main",
+      "preBuild": [
+        {
+          "file": "vite.config.ts",
+          "find": "\\n\\s*base:\\s*['\"][^'\"]*['\"],?",
+          "replace": "",
+          "regex": true
+        },
+        {
+          "file": "vite.config.ts",
+          "find": "export default defineConfig(({ mode }) => ({",
+          "replace": "export default defineConfig(({ mode }) => ({\n  base: \"/mls-staging-main/\","
+        },
+        {
+          "file": "src/App.tsx",
+          "find": "<BrowserRouter(\\s+basename=\"[^\"]*\")?>",
+          "replace": "<BrowserRouter basename=\"/mls-staging-main\">",
+          "regex": true
+        },
+        {
+          "file": "src/lib/matrix-sso.ts",
+          "find": "const BASE_PATH = '[^']*'",
+          "replace": "const BASE_PATH = '/mls-staging-main'",
+          "regex": true
+        }
+      ],
+      "buildCmd": "NODE_OPTIONS='--dns-result-order=ipv4first' npm install --include=dev --prefer-online --no-audit --no-fund && npm run build",
+      "distFolder": "dist",
+      "postDeploy": [],
+      "cloudfront": {},
+      "secret": "WEBHOOK_SECRET_MLS_STAGING_MAIN"
+    },
+    "sharpsir-group/matrix-apps-template-2-1": {
+      "name": "Matrix Apps Template 2.1",
+      "localPath": "/home/bitnami/matrix-apps-template-2-1",
+      "deployPath": "/opt/bitnami/apache/htdocs/apps-template-2-1",
+      "branch": "main",
+      "preBuild": [
+        {
+          "file": "vite.config.ts",
+          "find": "\\n\\s*base:\\s*['\"][^'\"]*['\"],?",
+          "replace": "",
+          "regex": true
+        },
+        {
+          "file": "vite.config.ts",
+          "find": "export default defineConfig(({ mode }) => ({",
+          "replace": "export default defineConfig(({ mode }) => ({\n  base: \"/apps-template-2-1/\","
+        },
+        {
+          "file": "src/App.tsx",
+          "find": "<BrowserRouter(\\s+basename=\"[^\"]*\")?>",
+          "replace": "<BrowserRouter basename=\"/apps-template-2-1\">",
+          "regex": true
+        },
+        {
+          "file": "src/lib/matrix-sso.ts",
+          "find": "const BASE_PATH = '[^']*'",
+          "replace": "const BASE_PATH = '/apps-template-2-1'",
+          "regex": true
+        }
+      ],
+      "buildCmd": "NODE_OPTIONS='--dns-result-order=ipv4first' npm install --include=dev --prefer-online --no-audit --no-fund && npm run build",
+      "distFolder": "dist",
+      "postDeploy": [],
+      "cloudfront": {},
+      "secret": "WEBHOOK_SECRET_APPS_TEMPLATE_21"
+    },
+    "sharpsir-group/matrix-apps-template-2-2": {
+      "name": "Matrix Apps Template 2.2",
+      "localPath": "/home/bitnami/matrix-apps-template-2-2",
+      "deployPath": "/opt/bitnami/apache/htdocs/apps-template-2-2",
+      "branch": "main",
+      "preBuild": [
+        {
+          "file": "vite.config.ts",
+          "find": "\\n\\s*base:\\s*['\"][^'\"]*['\"],?",
+          "replace": "",
+          "regex": true
+        },
+        {
+          "file": "vite.config.ts",
+          "find": "export default defineConfig(({ mode }) => ({",
+          "replace": "export default defineConfig(({ mode }) => ({\n  base: \"/apps-template-2-2/\","
+        },
+        {
+          "file": "src/App.tsx",
+          "find": "<BrowserRouter(\\s+basename=\"[^\"]*\")?>",
+          "replace": "<BrowserRouter basename=\"/apps-template-2-2\">",
+          "regex": true
+        },
+        {
+          "file": "src/lib/matrix-sso.ts",
+          "find": "const BASE_PATH = '[^']*'",
+          "replace": "const BASE_PATH = '/apps-template-2-2'",
+          "regex": true
+        }
+      ],
+      "buildCmd": "NODE_OPTIONS='--dns-result-order=ipv4first' npm install --include=dev --prefer-online --no-audit --no-fund && npm run build",
+      "distFolder": "dist",
+      "postDeploy": [],
+      "cloudfront": {},
+      "secret": "WEBHOOK_SECRET_APPS_TEMPLATE_22"
+    },
+    "sharpsir-group/matrix-stardom": {
+      "name": "Matrix Stardom",
+      "localPath": "/home/bitnami/matrix-stardom",
+      "deployPath": "/opt/bitnami/apache/htdocs/stardom",
+      "branch": "main",
+      "preBuild": [
+        {
+          "file": "vite.config.ts",
+          "find": "\\n\\s*base:\\s*['\"][^'\"]*['\"],?",
+          "replace": "",
+          "regex": true
+        },
+        {
+          "file": "vite.config.ts",
+          "find": "export default defineConfig(({ mode }) => ({",
+          "replace": "export default defineConfig(({ mode }) => ({\n  base: \"/stardom/\","
+        },
+        {
+          "file": "src/App.tsx",
+          "find": "<BrowserRouter(\\s+basename=\"[^\"]*\")?>",
+          "replace": "<BrowserRouter basename=\"/stardom\">",
+          "regex": true
+        },
+        {
+          "file": "src/lib/matrix-sso.ts",
+          "find": "const BASE_PATH = ['\"][^'\"]*['\"];",
+          "replace": "const BASE_PATH = '/stardom';",
+          "regex": true
+        }
+      ],
+      "buildCmd": "NODE_OPTIONS='--dns-result-order=ipv4first' npm install --include=dev --prefer-online --no-audit --no-fund && npm run build",
+      "distFolder": "dist",
+      "postDeploy": [],
+      "cloudfront": {},
+      "secret": "WEBHOOK_SECRET_STARDOM"
+    },
+    "sharpsir-group/matrix-cdl-studio": {
+      "name": "Data Model Studio",
+      "localPath": "/home/bitnami/matrix-cdl-studio",
+      "deployPath": "/opt/bitnami/apache/htdocs/cdl-studio",
+      "branch": "main",
+      "preBuild": [
+        {
+          "file": "vite.config.ts",
+          "find": "\\n\\s*base:\\s*['\"][^'\"]*['\"],?",
+          "replace": "",
+          "regex": true
+        },
+        {
+          "file": "vite.config.ts",
+          "find": "export default defineConfig(({ mode }) => ({",
+          "replace": "export default defineConfig(({ mode }) => ({\n  base: \"/cdl-studio/\","
+        },
+        {
+          "file": "src/App.tsx",
+          "find": "<BrowserRouter(\\s+basename=\"[^\"]*\")?>",
+          "replace": "<BrowserRouter basename=\"/cdl-studio\">",
+          "regex": true
+        }
+      ],
+      "buildCmd": "NODE_OPTIONS='--dns-result-order=ipv4first' npm install --include=dev --prefer-online --no-audit --no-fund && npm run build",
+      "distFolder": "dist",
+      "postDeploy": [],
+      "cloudfront": {},
+      "secret": "WEBHOOK_SECRET_CDL_STUDIO"
+    },
+    "sharpsir-group/matrix-qobrix-sales-automation-rls": {
+      "name": "Qobrix Sales Automation RLS",
+      "localPath": "/home/bitnami/matrix-qobrix-sales-automation-rls",
+      "deployPath": "/opt/bitnami/apache/htdocs/qobrix-rls",
+      "branch": "main",
+      "preBuild": [
+        {
+          "file": "vite.config.ts",
+          "find": "\\n\\s*base:\\s*[^\n,]+,?",
+          "replace": "",
+          "regex": true
+        },
+        {
+          "file": "vite.config.ts",
+          "find": "export default defineConfig(({ mode }) => ({",
+          "replace": "export default defineConfig(({ mode }) => ({\n  base: \"/qobrix-rls/\","
+        },
+        {
+          "file": "src/App.tsx",
+          "find": "<BrowserRouter(\\s+basename=\"[^\"]*\")?>",
+          "replace": "<BrowserRouter basename=\"/qobrix-rls\">",
+          "regex": true
+        },
+        {
+          "file": "src/lib/matrix-sso.ts",
+          "find": "const BASE_PATH = '[^']*'",
+          "replace": "const BASE_PATH = '/qobrix-rls'",
+          "regex": true
+        }
+      ],
+      "buildCmd": "NODE_OPTIONS='--dns-result-order=ipv4first' npm install --include=dev --prefer-online --no-audit --no-fund && npm run build",
+      "distFolder": "dist",
+      "postDeploy": [],
+      "cloudfront": {},
+      "secret": "WEBHOOK_SECRET_QOBRIX_RLS"
+    },
+    "gca-ltd/matrix-sales-automation@prod": {
+      "name": "MSA prod",
+      "localPath": "/home/bitnami/matrix-sa-prod",
+      "deployPath": "/opt/bitnami/apache/htdocs/msa",
+      "branch": "prod",
+      "preBuild": [
+        {
+          "file": "vite.config.ts",
+          "find": "\\n\\s*base:\\s*[^\n,]+,?",
+          "replace": "",
+          "regex": true
+        },
+        {
+          "file": "vite.config.ts",
+          "find": "export default defineConfig(({ mode }) => ({",
+          "replace": "export default defineConfig(({ mode }) => ({\n  base: \"/msa/\","
+        }
+      ],
+      "buildCmd": "NODE_OPTIONS='--dns-result-order=ipv4first' npm install --include=dev --prefer-online --no-audit --no-fund && npm run build",
+      "distFolder": "dist",
+      "postDeploy": [
+        "bash /home/bitnami/matrix-sa-prod/scripts/patch-share-og-htaccess.sh $DEPLOY_PATH"
+      ],
+      "cloudfront": {},
+      "secret": "WEBHOOK_SECRET_MSA",
+      "githubDeployment": {
+        "environment": "msa-prod",
+        "url": "https://intranet.sharpsir.group/msa/"
+      }
+    },
+    "gca-ltd/matrix-sales-automation@main": {
+      "name": "MSA staging main",
+      "localPath": "/home/bitnami/matrix-sa-staging-main",
+      "deployPath": "/opt/bitnami/apache/htdocs/msa-staging-main",
+      "branch": "main",
+      "preBuild": [
+        {
+          "file": "vite.config.ts",
+          "find": "\\n\\s*base:\\s*[^\n,]+,?",
+          "replace": "",
+          "regex": true
+        },
+        {
+          "file": "vite.config.ts",
+          "find": "export default defineConfig(({ mode }) => ({",
+          "replace": "export default defineConfig(({ mode }) => ({\n  base: \"/msa-staging-main/\","
+        }
+      ],
+      "buildCmd": "NODE_OPTIONS='--dns-result-order=ipv4first' npm install --include=dev --prefer-online --no-audit --no-fund && npm run build",
+      "distFolder": "dist",
+      "postDeploy": [
+        "bash /home/bitnami/matrix-sa-staging-main/scripts/patch-share-og-htaccess.sh $DEPLOY_PATH",
+        "bash /home/bitnami/matrix-sa-staging-main/scripts/deploy-mcp-server.sh || true"
+      ],
+      "cloudfront": {},
+      "secret": "WEBHOOK_SECRET_MSA"
+    },
+    "gca-ltd/matrix-sales-automation@cdto": {
+      "name": "MSA staging cdto",
+      "localPath": "/home/bitnami/matrix-sa-staging-cdto",
+      "deployPath": "/opt/bitnami/apache/htdocs/msa-staging-cdto",
+      "branch": "cdto",
+      "preBuild": [
+        {
+          "file": "vite.config.ts",
+          "find": "\\n\\s*base:\\s*[^\n,]+,?",
+          "replace": "",
+          "regex": true
+        },
+        {
+          "file": "vite.config.ts",
+          "find": "export default defineConfig(({ mode }) => ({",
+          "replace": "export default defineConfig(({ mode }) => ({\n  base: \"/msa-staging-cdto/\","
+        }
+      ],
+      "buildCmd": "NODE_OPTIONS='--dns-result-order=ipv4first' npm install --include=dev --prefer-online --no-audit --no-fund && npm run build",
+      "distFolder": "dist",
+      "postDeploy": [
+        "bash /home/bitnami/matrix-sa-staging-cdto/scripts/patch-share-og-htaccess.sh $DEPLOY_PATH"
+      ],
+      "cloudfront": {},
+      "secret": "WEBHOOK_SECRET_MSA"
+    },
+    "gca-ltd/matrix-sales-automation-hungary": {
+      "name": "MSA Hungary staging main",
+      "localPath": "/home/bitnami/matrix-sa-hungary-staging-main",
+      "deployPath": "/opt/bitnami/apache/htdocs/msa-hungary-staging-main",
+      "branch": "main",
+      "preBuild": [
+        {
+          "file": "vite.config.ts",
+          "find": "\\n\\s*base:\\s*[^\n,]+,?",
+          "replace": "",
+          "regex": true
+        },
+        {
+          "file": "vite.config.ts",
+          "find": "export default defineConfig(({ mode }) => ({",
+          "replace": "export default defineConfig(({ mode }) => ({\n  base: \"/msa-hungary-staging-main/\","
+        }
+      ],
+      "buildCmd": "NODE_OPTIONS='--dns-result-order=ipv4first' npm install --include=dev --prefer-online --no-audit --no-fund && npm run build",
+      "distFolder": "dist",
+      "postDeploy": [
+        "bash /home/bitnami/matrix-sa-hungary-staging-main/scripts/patch-share-og-htaccess.sh $DEPLOY_PATH"
+      ],
+      "cloudfront": {},
+      "secret": "WEBHOOK_SECRET_MSA_HUNGARY"
+    },
+    "gca-ltd/matrix-digital-employees": {
+      "name": "Digital Employees",
+      "localPath": "/home/bitnami/matrix-digital-employees",
+      "deployPath": "/opt/bitnami/apache/htdocs/digital-employees",
+      "branch": "main",
+      "preBuild": [
+        {
+          "file": "vite.config.ts",
+          "find": "\\n\\s*base:\\s*['\"][^'\"]*['\"],?",
+          "replace": "",
+          "regex": true
+        },
+        {
+          "file": "vite.config.ts",
+          "find": "export default defineConfig(({ mode }) => ({",
+          "replace": "export default defineConfig(({ mode }) => ({\n  base: \"/digital-employees/\","
+        },
+        {
+          "file": "src/App.tsx",
+          "find": "<BrowserRouter(\\s+basename=\"[^\"]*\")?>",
+          "replace": "<BrowserRouter basename=\"/digital-employees\">",
+          "regex": true
+        },
+        {
+          "file": "src/lib/matrix-sso.ts",
+          "find": "const BASE_PATH = '[^']*'",
+          "replace": "const BASE_PATH = '/digital-employees'",
+          "regex": true
+        }
+      ],
+      "buildCmd": "node scripts/check-lockfile-sync.mjs && NODE_OPTIONS='--dns-result-order=ipv4first' npm install --include=dev --prefer-online --no-audit --no-fund && npm run build",
+      "distFolder": "dist",
+      "postDeploy": [],
+      "cloudfront": {},
+      "secret": "WEBHOOK_SECRET_DIGITAL_EMPLOYEES"
+    },
+    "gca-ltd/matrix-comms@prod": {
+      "name": "Matrix Comms",
+      "localPath": "/home/bitnami/matrix-comms",
+      "deployPath": "/opt/bitnami/apache/htdocs/comms",
+      "branch": "prod",
+      "preBuild": [
+        {
+          "file": "vite.config.ts",
+          "find": "\\n\\s*base:\\s*['\"][^'\"]*['\"],?",
+          "replace": "",
+          "regex": true
+        },
+        {
+          "file": "vite.config.ts",
+          "find": "export default defineConfig(({ mode }) => ({",
+          "replace": "export default defineConfig(({ mode }) => ({\n  base: \"/comms/\","
+        },
+        {
+          "file": "src/App.tsx",
+          "find": "<BrowserRouter(\\s+basename=\"[^\"]*\")?>",
+          "replace": "<BrowserRouter basename=\"/comms\">",
+          "regex": true
+        },
+        {
+          "file": "src/lib/matrix-sso.ts",
+          "find": "const BASE_PATH = '[^']*'",
+          "replace": "const BASE_PATH = '/comms'",
+          "regex": true
+        }
+      ],
+      "buildCmd": "NODE_OPTIONS='--dns-result-order=ipv4first' npm install --include=dev --prefer-online --no-audit --no-fund && npm run build",
+      "distFolder": "dist",
+      "postDeploy": [],
+      "cloudfront": {},
+      "secret": "WEBHOOK_SECRET_COMMS"
+    },
+    "HumaticAI-LLC/sailgg.com": {
+      "name": "SailGG",
+      "localPath": "/home/digitalpeers/sailgg.com",
+      "deployPath": "/var/www/releases/sailgg.com/live",
+      "branch": "main",
+      "deployScript": "deploy-sailgg.com.sh",
+      "preBuild": [],
+      "buildCmd": "true",
+      "distFolder": ".output",
+      "postDeploy": [],
+      "cloudfront": {},
+      "cloudflare": {
+        "zoneId": "a4314aeb1641bdfec2d92790e5f995d2",
+        "purgeEverything": false,
+        "purgePaths": [
+          "/assets/",
+          "/_build/"
+        ],
+        "apiTokenKey": "CF_API_TOKEN"
+      },
+      "secret": "WEBHOOK_SECRET_SAILGG"
+    }
+  },
+  "deployTimeoutMs": 1200000
+}

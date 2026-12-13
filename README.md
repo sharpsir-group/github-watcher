@@ -119,6 +119,10 @@ cd github-watcher
 cp config.example.json config.json
 ```
 
+On **digitalpeers** (SailGG only): `cp config.digitalpeers.json config.json`.  
+On **Bitnami** (Matrix intranet apps): `cp config.matrix-bitnami.json config.json`.  
+Never merge both onto one host — reconcile polls every repo’s `localPath` every 5 minutes.
+
 Edit `config.json` with your repositories:
 
 ```json

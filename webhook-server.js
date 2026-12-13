@@ -24,7 +24,9 @@ const execFileAsync = promisify(execFile);
 
 const PORT = process.env.PORT || 9001;
 const SCRIPT_DIR = __dirname;
-const CONFIG_FILE = path.join(SCRIPT_DIR, 'config.json');
+const CONFIG_FILE =
+    process.env.GITHUB_WATCHER_CONFIG ||
+    path.join(SCRIPT_DIR, process.env.CONFIG_FILE || 'config.json');
 const ENV_FILE = path.join(SCRIPT_DIR, '.env');
 const DEPLOY_SCRIPT = path.join(SCRIPT_DIR, 'deploy.sh');
 const RELEASES_ROOT = process.env.RELEASES_ROOT || '/opt/bitnami/apache/releases';
@@ -225,6 +227,31 @@ function isTransientLsRemoteError(msg) {
     );
 }
 
+/** Repo clone missing or not on this host — skip reconcile without ls-remote noise. */
+const missingLocalPathWarned = new Set();
+
+function localGitRepoReady(localPath) {
+    if (!localPath) return false;
+    try {
+        const st = fs.statSync(localPath);
+        if (!st.isDirectory()) return false;
+        return fs.existsSync(path.join(localPath, '.git'));
+    } catch {
+        return false;
+    }
+}
+
+function warnMissingLocalPathOnce(localPath, repoKey) {
+    const key = `${localPath}`;
+    if (missingLocalPathWarned.has(key)) return;
+    missingLocalPathWarned.add(key);
+    const hint = repoKey ? ` (${repoKey})` : '';
+    console.warn(
+        `[${new Date().toISOString()}] Skipping repo${hint}: localPath not present on this host: ${localPath}. ` +
+            'Use host-specific config (e.g. config.digitalpeers.json vs config.matrix-bitnami.json).'
+    );
+}
+
 /** Last-known tip from last fetch (no network). */
 async function readCachedOriginSha(localPath, branch) {
     for (const ref of [`refs/remotes/origin/${branch}`, `origin/${branch}`]) {
@@ -246,8 +273,12 @@ async function readCachedOriginSha(localPath, branch) {
 /**
  * Resolve remote tip via git ls-remote (45s timeout), with a short cache.
  */
-async function readRemoteSha(localPath, branch, { bypassCache = false } = {}) {
+async function readRemoteSha(localPath, branch, { bypassCache = false, repoKey = null } = {}) {
     if (!localPath || !branch) return null;
+    if (!localGitRepoReady(localPath)) {
+        warnMissingLocalPathOnce(localPath, repoKey);
+        return null;
+    }
     const cacheKey = `${localPath}::${branch}`;
     if (!bypassCache) {
         const hit = remoteShaCache.get(cacheKey);
@@ -431,7 +462,7 @@ async function collectTargetStatus() {
         entries.map(async ([repoKey, entry]) => {
             const branch = entry.branch || 'main';
             const deployed = readDeployedSha(entry.deployPath);
-            const remote = await readRemoteSha(entry.localPath, branch);
+            const remote = await readRemoteSha(entry.localPath, branch, { repoKey });
             const inSync = shasMatch(deployed, remote);
             const meta = runningMeta.get(repoKey);
             const startedAt = meta?.startedAt || null;
@@ -507,7 +538,10 @@ async function reconcile(trigger = 'interval') {
         const remotes = await Promise.all(
             entries.map(async ([repoKey, entry]) => {
                 const branch = entry.branch || 'main';
-                const remote = await readRemoteSha(entry.localPath, branch, { bypassCache: true });
+                const remote = await readRemoteSha(entry.localPath, branch, {
+                    bypassCache: true,
+                    repoKey,
+                });
                 return { repoKey, entry, branch, remote };
             })
         );
