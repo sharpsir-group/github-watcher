@@ -248,7 +248,7 @@ function warnMissingLocalPathOnce(localPath, repoKey) {
     const hint = repoKey ? ` (${repoKey})` : '';
     console.warn(
         `[${new Date().toISOString()}] Skipping repo${hint}: localPath not present on this host: ${localPath}. ` +
-            'Use host-specific config (e.g. config.digitalpeers.json vs config.matrix-bitnami.json).'
+            'config.json is local to this machine — remove targets that are not cloned here. Do not load another host\'s config.'
     );
 }
 

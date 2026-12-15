@@ -7,8 +7,12 @@
 .secrets
 .aws-credentials
 
-# Instance-specific config (use config.example.json as template)
-config.json
+# Instance-specific config. Paths, deploy directories, and which repos
+# this host accepts webhooks for stay on the machine. The only config
+# file in git is config.example.json.
+config.json*
+config.*.json
+!config.example.json
 
 # Deployment logs
 logs/

@@ -119,9 +119,7 @@ cd github-watcher
 cp config.example.json config.json
 ```
 
-On **digitalpeers** (SailGG only): `cp config.digitalpeers.json config.json`.  
-On **Bitnami** (Matrix intranet apps): `cp config.matrix-bitnami.json config.json`.  
-Never merge both onto one host — reconcile polls every repo’s `localPath` every 5 minutes.
+`config.json` stays on this machine. It lists the directories this host builds into and the GitHub repositories whose push webhooks this host accepts. The file is gitignored. Do not commit it, and do not copy another machine’s file over it — reconcile polls every `localPath` in whatever file is loaded.
 
 Edit `config.json` with your repositories:
 
@@ -147,6 +145,21 @@ Edit `config.json` with your repositories:
   }
 }
 ```
+
+#### Host config is not in this repository
+
+`config.example.json` is the only configuration file that belongs in git, and it has no real directories or webhook targets. A pull must not install another VM’s deploy paths or repository list.
+
+`config.json` used to be tracked, and per-host copies (`config.matrix-bitnami.json`, `config.digitalpeers.json`) were committed beside it. Those files are removed from the repository. On a host that was running one of them, keep the live file before pulling that change — Git deletes a working-tree file that still matches the last committed copy:
+
+```bash
+mkdir -p /tmp/github-watcher-config-keep
+cp -a config.json config.*.json /tmp/github-watcher-config-keep/ 2>/dev/null || true
+git pull
+test -f config.json || cp -a /tmp/github-watcher-config-keep/config.json config.json
+```
+
+The server reads `config.json`. If this host was started with `CONFIG_FILE` pointing at a snapshot such as `config.digitalpeers.json`, copy that snapshot back to `config.json`. Do not restore another machine’s file.
 
 > **Note:** Use `npm install --include=dev` instead of `npm ci` in `buildCmd`. PM2 sets `NODE_ENV=production`, which causes `npm install` / `npm ci` to skip devDependencies (including build tools like Vite). Prefer `NODE_OPTIONS='--dns-result-order=ipv4first'` plus `--prefer-online --no-audit --no-fund` so registry hangs on broken IPv6 paths cannot wedge the single deploy slot, while a dependency published after the host's npm cache was last filled revalidates instead of hard-failing with `ETARGET` (Digital Employees, 2026-09-21). `deploy.sh` also retries once with `--prefer-online` if a leftover `--prefer-offline` command hits `ETARGET`/`notarget`, and classifies a remaining notarget as transient so reconcile retries instead of long build backoff.
 
@@ -566,8 +579,8 @@ Trigger a deploy without a webhook:
 github-watcher/
 ├── webhook-server.js      # HTTP server — receives and validates webhooks
 ├── deploy.sh              # Build and deploy pipeline
-├── config.json            # Repository configurations (in .gitignore for fresh installs)
-├── config.example.json    # Example configuration
+├── config.json            # This host's targets (gitignored; never commit)
+├── config.example.json    # Template only — no real paths or webhook targets
 ├── ecosystem.config.js    # PM2 process manager config
 ├── package.json           # npm metadata and keywords
 ├── .env                   # All secrets and credentials (git-ignored, chmod 600)
@@ -580,10 +593,10 @@ github-watcher/
 
 - Webhook signatures are verified using HMAC-SHA256 (`X-Hub-Signature-256`)
 - All secrets and credentials live in a single `.env` file with `600` permissions
-- `.env` and `logs/` are git-ignored. `config.json` is listed in `.gitignore` too, but on an
-  instance where it was committed before that rule existed it stays tracked (git ignores only
-  untracked files) — check `git ls-files config.json` before assuming your edit is private.
-  It holds no secret **values**, only the `secret` env-var *names* to look up in `.env`
+- `.env`, `logs/`, and host config are git-ignored. That is `config.json` and any
+  `config.<host>.json`. Git tracks `config.example.json` only. Deploy directories and the
+  set of repositories this host accepts webhooks for are not part of the shared tree.
+  `config.json` holds no secret **values**, only the `secret` env-var *names* to look up in `.env`
 - **A missing secret does not block a deploy.** If `config.json` names a `secret` key that is
   absent from `.env`, the server logs `Warning: No secret configured` and deploys the push
   **without verifying the signature**. Always add the `.env` value when adding a target
