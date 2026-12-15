@@ -150,6 +150,8 @@ Edit `config.json` with your repositories:
 
 `config.example.json` is the only configuration file that belongs in git, and it has no real directories or webhook targets. A pull must not install another VM’s deploy paths or repository list.
 
+`hooks/forbid-host-config.sh` rejects a commit or a push that contains `config.json`, `config.json.*`, or `config.<host>.json`, including after `git add -f`. Run `hooks/install.sh` once per clone so the hooks are active. Deleting the file is still allowed. GitHub cannot apply a push ruleset while this repository is public, so the hook is what stops the file leaving the machine.
+
 `config.json` used to be tracked, and per-host copies (`config.matrix-bitnami.json`, `config.digitalpeers.json`) were committed beside it. Those files are removed from the repository. On a host that was running one of them, keep the live file before pulling that change — Git deletes a working-tree file that still matches the last committed copy:
 
 ```bash
