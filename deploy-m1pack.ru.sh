@@ -63,6 +63,17 @@ http_code() {
   curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "http://127.0.0.1:${PORT}${path}" 2>/dev/null || echo "000"
 }
 
+wait_http_200() {
+  local path="$1" tries="${2:-40}"
+  local i code
+  for i in $(seq 1 "$tries"); do
+    code="$(http_code "$path")"
+    if [ "$code" = "200" ]; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+
 mkdir -p "$SCRIPT_DIR/logs" "$RELEASES_ROOT"
 
 # Own lock; the watcher's maxConcurrentDeploys=1 keeps this from overlapping the SailGG build.
@@ -161,7 +172,7 @@ fail_health() {
 }
 
 if command -v curl &>/dev/null; then
-  sleep 4
+  wait_http_200 "/" 40 || fail_health "app did not return 200 on / within 40s after restart"
   code_home="$(http_code /)"
   code_sm="$(http_code /sitemap.xml)"
   log "Health: GET / -> HTTP $code_home, GET /sitemap.xml -> HTTP $code_sm"
