@@ -178,8 +178,8 @@
       "cloudfront": {},
       "secret": "WEBHOOK_SECRET_ANALYTICS"
     },
-    "gca-ltd/matrix-mls": {
-      "name": "Matrix MLS staging main",
+    "gca-ltd/matrix-atlas-mls": {
+      "name": "Atlas MLS staging main",
       "localPath": "/home/bitnami/matrix-mls-staging-main",
       "deployPath": "/opt/bitnami/apache/htdocs/mls-staging-main",
       "branch": "main",
@@ -214,8 +214,8 @@
       "cloudfront": {},
       "secret": "WEBHOOK_SECRET_MLS_STAGING_MAIN"
     },
-    "gca-ltd/matrix-mls@cdto": {
-      "name": "Matrix MLS staging cdto",
+    "gca-ltd/matrix-atlas-mls@cdto": {
+      "name": "Atlas MLS staging cdto",
       "localPath": "/home/bitnami/matrix-mls-staging-cdto",
       "deployPath": "/opt/bitnami/apache/htdocs/mls-staging-cdto",
       "branch": "cdto",
