@@ -6,8 +6,13 @@ REPO_KEY="${1:-HumaticAI-LLC/m1pack.ru}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOCAL_PATH="/home/digitalpeers/m1pack.ru"
 BRANCH="main"
-RELEASES_ROOT="${RELEASES_ROOT:-/var/www/releases/m1pack.ru}"
-LIVE_LINK="${DEPLOY_PATH:-/var/www/releases/m1pack.ru/live}"
+# webhook-server.js exports RELEASES_ROOT (SailGG's) to every deploy script — never inherit it.
+RELEASES_ROOT="${M1PACK_RELEASES_ROOT:-/var/www/releases/m1pack.ru}"
+LIVE_LINK="$RELEASES_ROOT/live"
+case "$(readlink -m "$RELEASES_ROOT")" in
+  /var/www/releases/m1pack.ru*) ;;
+  *) echo "Refusing RELEASES_ROOT=$RELEASES_ROOT (must be under /var/www/releases/m1pack.ru)" >&2; exit 2 ;;
+esac
 BUILD_LOG="$SCRIPT_DIR/logs/m1pack_last_build.log"
 ENV_FILE="${M1PACK_ENV_FILE:-$LOCAL_PATH/.env.production}"
 PORT=3101
