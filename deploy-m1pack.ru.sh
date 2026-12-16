@@ -179,8 +179,8 @@ if command -v curl &>/dev/null; then
   if [ "$code_home" != "200" ] || [ "$code_sm" != "200" ]; then
     fail_health "health check failed (need 200 on / and /sitemap.xml)"
   fi
-  if ! curl -sS --max-time 15 "http://127.0.0.1:${PORT}/sitemap.xml" | grep -q '<loc>https://m1pack.ru/'; then
-    fail_health "sitemap does not use https://m1pack.ru URLs"
+  if ! curl -sS --max-time 15 "http://127.0.0.1:${PORT}/sitemap.xml" | grep -q '<loc>https://m1pack-sibir.ru/'; then
+    fail_health "sitemap does not use https://m1pack-sibir.ru URLs"
   fi
 fi
 
